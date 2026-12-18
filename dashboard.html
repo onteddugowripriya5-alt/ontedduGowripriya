@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SportSphere</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            background-color: #f4f6f9;
+            color: #1e293b;
+        }
+        header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+        header nav {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 14px;
+        }
+        header nav a {
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .role-pill {
+            background-color: #059669;
+            color: #ffffff;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .nav-btn {
+            background: #dc2626;
+            color: #ffffff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+        .flash {
+            padding: 12px 16px;
+            border-radius: 5px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .flash-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+        .flash-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .metric-box {
+            background: #ffffff;
+            padding: 14px 16px;
+            border-radius: 6px;
+            border-top: 4px solid #059669;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .metric-box span {
+            font-size: 12px;
+            color: #64748b;
+            display: block;
+        }
+        .metric-box strong {
+            font-size: 22px;
+            color: #0f172a;
+        }
+        .card {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 18px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        input, select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .btn {
+            background-color: #059669;
+            color: #ffffff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .btn-blue {
+            background-color: #2563eb;
+        }
+        .btn-red {
+            background-color: #dc2626;
+        }
+        .btn-gray {
+            background-color: #475569;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        th, td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 9px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #f8fafc;
+        }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .badge-open, .badge-confirmed {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .badge-closed {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+        .badge-cancelled {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .inline-form {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .inline-form input[type="number"] {
+            width: 65px;
+            padding: 5px;
+        }
+        .inline-form select {
+            width: auto;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SportSphere Dashboard</h1>
+        <nav>
+            <span>Signed in as <strong>{{ current_user.name }}</strong></span>
+            <span class="role-pill">{{ current_user.role }}</span>
+            <a href="{{ url_for('index') }}">Public Events</a>
+            <form method="post" action="{{ url_for('logout') }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="nav-btn">Logout</button>
+            </form>
+        </nav>
+    </header>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ 'success' if category == 'success' else 'error' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Live Performance & Overview Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <span>Total Events</span>
+                <strong>{{ metrics.total_events }}</strong>
+            </div>
+            <div class="metric-box">
+                <span>Open Events</span>
+                <strong>{{ metrics.open_events }}</strong>
+            </div>
+            <div class="metric-box">
+                <span>Visible Bookings</span>
+                <strong>{{ metrics.total_bookings }}</strong>
+            </div>
+            <div class="metric-box">
+                <span>Confirmed Tickets</span>
+                <strong>{{ metrics.confirmed_tickets }}</strong>
+            </div>
+            <div class="metric-box">
+                <span>DynamoDB Query Latency</span>
+                <strong>{{ metrics.db_latency_ms }} ms</strong>
+            </div>
+            <div class="metric-box">
+                <span>SNS Alerts</span>
+                <strong>{{ 'Active' if sns_configured else 'Not Set' }}</strong>
+            </div>
+        </div>
+
+        <!-- Administrator Controls -->
+        {% if current_user.role == 'admin' %}
+        <section class="card">
+            <h2>Administrator Controls &amp; Cloud Verification</h2>
+            <p style="font-size:13px; color:#475569;">
+                AWS Region: <strong>{{ aws_region }}</strong> |
+                Registered Users: <strong>{{ metrics.users_count }}</strong> |
+                Note: SNS publishes to a shared topic—only subscribe confirmed test emails.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                <form method="post" action="{{ url_for('seed_events') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-blue">Seed 4 Sample Events</button>
+                </form>
+                <form method="post" action="{{ url_for('test_sns') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn">Send Test SNS Alert</button>
+                </form>
+                <a href="{{ url_for('health') }}" class="btn btn-gray" style="text-decoration:none; line-height:1.4;">Check /health JSON</a>
+            </div>
+
+            <h3>User Role Management</h3>
+            {% if users %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Current Role</th>
+                            <th>Active</th>
+                            <th>Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td>{{ u.full_name }}</td>
+                                <td>{{ u.email }}</td>
+                                <td>{{ u.role }}</td>
+                                <td>{{ 'Yes' if u.is_active else 'No' }}</td>
+                                <td>
+                                    <form method="post" action="{{ url_for('update_user_role') }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="target_email" value="{{ u.email }}">
+                                        <select name="role">
+                                            <option value="attendee" {% if u.role == 'attendee' %}selected{% endif %}>attendee</option>
+                                            <option value="organizer" {% if u.role == 'organizer' %}selected{% endif %}>organizer</option>
+                                            <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
+                                        </select>
+                                        <select name="is_active">
+                                            <option value="true" {% if u.is_active %}selected{% endif %}>Active</option>
+                                            <option value="false" {% if not u.is_active %}selected{% endif %}>Disabled</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-blue">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- Organizer & Admin: Create Event -->
+        {% if current_user.role in ['organizer', 'admin'] %}
+        <section class="card">
+            <h2>Create New Sports Event</h2>
+            <form method="post" action="{{ url_for('create_event') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-grid">
+                    <div>
+                        <label for="title">Event Title</label>
+                        <input type="text" id="title" name="title" placeholder="Metro Cup Final" required>
+                    </div>
+                    <div>
+                        <label for="sport">Sport</label>
+                        <input type="text" id="sport" name="sport" placeholder="Football" required>
+                    </div>
+                    <div>
+                        <label for="venue">Venue</label>
+                        <input type="text" id="venue" name="venue" placeholder="City Stadium" required>
+                    </div>
+                    <div>
+                        <label for="event_date">Date &amp; Time</label>
+                        <input type="text" id="event_date" name="event_date" placeholder="2026-10-12 18:30" required>
+                    </div>
+                    <div>
+                        <label for="total_tickets">Total Tickets</label>
+                        <input type="number" id="total_tickets" name="total_tickets" min="1" max="100000" value="50" required>
+                    </div>
+                    <div>
+                        <label for="ticket_price">Ticket Price ($)</label>
+                        <input type="number" id="ticket_price" name="ticket_price" min="0" step="0.01" value="25.00" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn" style="margin-top:14px;">Publish Event &amp; Send SNS Alert</button>
+            </form>
+        </section>
+
+        <!-- Organizer & Admin: Manage Events -->
+        <section class="card">
+            <h2>{{ 'All Platform Events' if current_user.role == 'admin' else 'My Managed Events' }}</h2>
+            {% set managed_list = events if current_user.role == 'admin' else organizer_events %}
+            {% if managed_list %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date &amp; Venue</th>
+                            <th>Tickets Left</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Update Status</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in managed_list %}
+                            <tr>
+                                <td>
+                                    <strong>{{ event.title }}</strong><br>
+                                    <small>{{ event.event_id }} ({{ event.sport }})</small>
+                                </td>
+                                <td>{{ event.event_date }}<br><small>{{ event.venue }}</small></td>
+                                <td>{{ event.available_tickets }} / {{ event.total_tickets }}</td>
+                                <td>${{ event.ticket_price }}</td>
+                                <td><span class="badge badge-{{ event.status|lower }}">{{ event.status }}</span></td>
+                                <td>
+                                    <form method="post" action="{{ url_for('update_event_status', event_id=event.event_id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <select name="status">
+                                            <option value="OPEN" {% if event.status == 'OPEN' %}selected{% endif %}>OPEN</option>
+                                            <option value="CLOSED" {% if event.status == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+                                            <option value="CANCELLED" {% if event.status == 'CANCELLED' %}selected{% endif %}>CANCELLED</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-blue">Update</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" action="{{ url_for('delete_event', event_id=event.event_id) }}" onsubmit="return confirm('Delete this event?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="btn btn-red">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No managed events yet. Use the form above to publish your first sports event.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- All Users: Book Tickets -->
+        <section class="card" id="book-tickets">
+            <h2>Book Event Tickets</h2>
+            {% if open_events %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Sport</th>
+                            <th>Date &amp; Venue</th>
+                            <th>Price</th>
+                            <th>Available</th>
+                            <th>Book Tickets</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in open_events %}
+                            <tr>
+                                <td><strong>{{ event.title }}</strong><br><small>{{ event.event_id }}</small></td>
+                                <td>{{ event.sport }}</td>
+                                <td>{{ event.event_date }}<br><small>{{ event.venue }}</small></td>
+                                <td>${{ event.ticket_price }}</td>
+                                <td>{{ event.available_tickets }}</td>
+                                <td>
+                                    {% if event.available_tickets > 0 %}
+                                        <form method="post" action="{{ url_for('create_booking') }}" class="inline-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="event_id" value="{{ event.event_id }}">
+                                            <input type="number" name="quantity" min="1" max="{{ [10, event.available_tickets]|min }}" value="1" required>
+                                            <button type="submit" class="btn">Book</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge badge-closed">SOLD OUT</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No open events available for booking right now.</p>
+            {% endif %}
+        </section>
+
+        <!-- Bookings Table -->
+        <section class="card">
+            <h2>
+                {% if current_user.role == 'admin' %}
+                    All Platform Bookings
+                {% elif current_user.role == 'organizer' %}
+                    Bookings for My Events &amp; Personal Bookings
+                {% else %}
+                    My Ticket Bookings
+                {% endif %}
+            </h2>
+            {% if bookings %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Event</th>
+                            <th>Attendee</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Booked At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bookings %}
+                            <tr>
+                                <td><strong>{{ b.booking_id }}</strong></td>
+                                <td>{{ b.event_title }}<br><small>{{ b.event_id }}</small></td>
+                                <td>{{ b.attendee_name }}<br><small>{{ b.user_email }}</small></td>
+                                <td>{{ b.quantity }}</td>
+                                <td>${{ b.total_amount }}</td>
+                                <td><span class="badge badge-{{ b.status|lower }}">{{ b.status }}</span></td>
+                                <td>{{ b.created_at }}</td>
+                                <td>
+                                    {% if b.status == 'CONFIRMED' and (b.user_email == current_user.email or current_user.role == 'admin') %}
+                                        <form method="post" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel this booking and release tickets?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <button type="submit" class="btn btn-red">Cancel</button>
+                                        </form>
+                                    {% else %}
+                                        <span>-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No bookings recorded yet.</p>
+            {% endif %}
+        </section>
+    </div>
+</body>
+</html>

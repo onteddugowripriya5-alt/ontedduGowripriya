@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SportSphere - Sports Event Management &amp; Ticketing</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            background-color: #f4f6f9;
+            color: #1e293b;
+        }
+        header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+        header nav a, header nav button {
+            color: #ffffff;
+            text-decoration: none;
+            margin-left: 14px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .nav-btn {
+            background: #dc2626;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .container {
+            max-width: 1050px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+        .hero {
+            background: #ffffff;
+            border-left: 5px solid #059669;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        .hero h2 {
+            margin-top: 0;
+            color: #0f172a;
+        }
+        .flash {
+            padding: 12px 16px;
+            border-radius: 5px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .flash-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+        .flash-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .card {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        select, input[type="number"] {
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #059669;
+            color: #ffffff;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background-color: #334155;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        th, td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 10px 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .badge-open {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .badge-closed {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+        .badge-cancelled {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            margin: 30px 0 20px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SportSphere</h1>
+        <nav>
+            <a href="{{ url_for('index') }}">Events</a>
+            {% if current_user.email %}
+                <a href="{{ url_for('dashboard') }}">Dashboard ({{ current_user.role }})</a>
+                <form method="post" action="{{ url_for('logout') }}" style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="nav-btn">Logout</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ 'success' if category == 'success' else 'error' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="hero">
+            <h2>Cloud-Based Sports Event Management &amp; Ticketing</h2>
+            <p>
+                Browse upcoming sports events, check real-time ticket inventory stored in
+                <strong>Amazon DynamoDB</strong>, and receive instant event and booking alerts via
+                <strong>Amazon SNS</strong>.
+            </p>
+            {% if current_user.email %}
+                <a href="{{ url_for('dashboard') }}" class="btn">Go to My Dashboard</a>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn">Create Account</a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h3>Upcoming Sports Events</h3>
+
+            <form method="get" action="{{ url_for('index') }}" class="filter-bar">
+                <label for="sport"><strong>Filter by Sport:</strong></label>
+                <select name="sport" id="sport">
+                    <option value="">All Sports</option>
+                    {% for sport_name in sports_list %}
+                        <option value="{{ sport_name }}" {% if selected_sport == sport_name %}selected{% endif %}>
+                            {{ sport_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-secondary">Filter</button>
+                {% if selected_sport %}
+                    <a href="{{ url_for('index') }}" class="btn">Reset</a>
+                {% endif %}
+            </form>
+
+            {% if events %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Sport</th>
+                            <th>Venue</th>
+                            <th>Date</th>
+                            <th>Price</th>
+                            <th>Available</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                            <tr>
+                                <td>
+                                    <strong>{{ event.title }}</strong><br>
+                                    <small>{{ event.event_id }}</small>
+                                </td>
+                                <td>{{ event.sport }}</td>
+                                <td>{{ event.venue }}</td>
+                                <td>{{ event.event_date }}</td>
+                                <td>${{ event.ticket_price }}</td>
+                                <td>{{ event.available_tickets }} / {{ event.total_tickets }}</td>
+                                <td>
+                                    <span class="badge badge-{{ event.status|lower }}">{{ event.status }}</span>
+                                </td>
+                                <td>
+                                    {% if current_user.email %}
+                                        {% if event.status == 'OPEN' and event.available_tickets > 0 %}
+                                            <a href="{{ url_for('dashboard') }}#book-tickets" class="btn">Book in Dashboard</a>
+                                        {% else %}
+                                            <span>Unavailable</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <a href="{{ url_for('login') }}" class="btn btn-secondary">Login to Book</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>
+                    No sports events found in DynamoDB yet.
+                    Log in as an <strong>Organizer</strong> or <strong>Administrator</strong> to create events
+                    or click <em>Seed Sample Events</em> in the Admin Dashboard.
+                </p>
+            {% endif %}
+        </section>
+
+        <footer>
+            SportSphere AWS Lab &bull; Region: {{ aws_region }} &bull;
+            <a href="{{ url_for('health') }}">System Health JSON</a>
+        </footer>
+    </div>
+</body>
+</html>
